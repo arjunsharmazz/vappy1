@@ -15,6 +15,7 @@ import AvatarViewer from './components/AvatarViewer';
 import AvatarControls from './components/AvatarControls';
 import AvatarStatus from './components/AvatarStatus';
 import CameraPanel from './components/CameraPanel';
+import VolumeControl from './components/VolumeControl';
 
 function Icon({ kind }) {
   const paths = {
@@ -308,6 +309,7 @@ function App() {
           {`Ready · adding details ${Math.round(prepared.progress * 100)}%`}</div>}
         {needsTap && <button className="tap-to-start" onClick={() => { speech.unlock(); startConversation(); }}>
           <span>👆 शुरू करने के लिए टैप करें · Tap to start</span></button>}
+        <VolumeControl/>
       </DigitalFrame>
     </main>
     <input ref={input} type="file" accept="image/*,.jpg,.jpeg,.jfif,.jpe,.png,.webp" className="hidden" aria-label="Upload portrait photo" onChange={e => { upload(e.target.files[0]); e.target.value = ''; }}/>
@@ -350,6 +352,7 @@ function App() {
         {avatar.gender && !avatar.voice_gender && voice === avatar.gender && <small> · फ़ोटो से पहचानी{avatar.gender_confidence ? ` (${Math.round(avatar.gender_confidence * 100)}%)` : ''}</small>}
         <button onClick={switchVoice}>{voice === 'male' ? 'लड़की वाली करें' : 'लड़के वाली करें'}</button>
       </div>}
+      <VolumeControl slider/>
       {library.length > 0 && <div className="library-picker" aria-label="Ready-made avatars">
         {library.map(item => <button key={item.avatar_id} title={item.name} aria-label={`Open ${item.name}`}
           className={avatar?.avatar_id === item.avatar_id ? 'active' : ''} onClick={() => openAvatar(item.avatar_id, item.name)}>

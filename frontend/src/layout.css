@@ -81,3 +81,17 @@
 .stage.avatar-only.rot-90 .stage-main { transform: translate(-50%, -50%) rotate(90deg); }
 .stage.avatar-only.rot-270 .stage-main { transform: translate(-50%, -50%) rotate(270deg); }
 .stage.avatar-only.rot-180 .stage-main { transform: rotate(180deg); }
+
+/* Volume: a bar that pops up on the avatar while + / − are pressed, and a slider in the menu. */
+.volume-pop { position: absolute; left: 50%; bottom: 8%; z-index: 6; display: flex; align-items: center; gap: 10px;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  padding: 10px 14px; border-radius: 30px; background: #0b0d14d9; border: 1px solid #ffffff22; color: #f1ecff; }
+.volume-pop.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.volume-pop button { width: 34px; height: 34px; border-radius: 50%; font-size: 20px; line-height: 1; background: #ffffff14; color: #f1ecff; }
+.volume-icon { font-size: 20px; }
+.volume-track { width: min(240px, 40vw); height: 8px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.volume-track i { display: block; height: 100%; background: linear-gradient(90deg, #7cf0b0, #a58cff); transition: width .15s; }
+.volume-pop b { min-width: 42px; text-align: right; font-size: 14px; }
+.volume-slider { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px; color: #d9d1f5; }
+.volume-slider input { flex: 1; accent-color: #a58cff; }
+.volume-slider b { min-width: 38px; text-align: right; }
