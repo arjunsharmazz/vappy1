@@ -15,6 +15,23 @@ export function setVolume(value) {
 }
 export function onVolume(listener) { listeners.add(listener); return () => listeners.delete(listener); }
 
+// Small speaker (settings.toml [display] small_speaker, on for the Pi): cut the deep bass a 3–5 W
+// speaker cannot play (it only distorts) and even out loud syllables so nothing clips.
+let smallSpeaker = false;
+export const setSmallSpeaker = on => { smallSpeaker = !!on; };
+export function speakerOutput(context, input) {
+  if (!smallSpeaker) { input.connect(context.destination); return; }
+  const lowCut = context.createBiquadFilter();
+  lowCut.type = 'highpass'; lowCut.frequency.value = 180; lowCut.Q.value = .7;
+  const presence = context.createBiquadFilter();  // a little clarity for speech
+  presence.type = 'peaking'; presence.frequency.value = 2800; presence.Q.value = 1; presence.gain.value = 2.5;
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -16; limiter.knee.value = 8; limiter.ratio.value = 4;
+  limiter.attack.value = .003; limiter.release.value = .2;
+  const trim = context.createGain(); trim.gain.value = .85;  // headroom so the amp never clips
+  input.connect(lowCut).connect(presence).connect(limiter).connect(trim).connect(context.destination);
+}
+
 // A short soft beep at the new level, so you hear how loud it is while adjusting.
 let beepContext = null;
 export function beep() {

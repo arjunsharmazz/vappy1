@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 
 const SpeechPanel = forwardRef(function SpeechPanel({ enabled, speech, avatarId, animationState }, ref) {
-  const [text, setText] = useState('Hello! I am your AI Living Frame. Now I can talk.');
+  const [text, setText] = useState('गुड मॉर्निंग! आज आप कैसे हैं?');
   const textarea = useRef(null);
   const busy = speech.phase === 'generating' || speech.phase === 'speaking';
   useImperativeHandle(ref, () => ({

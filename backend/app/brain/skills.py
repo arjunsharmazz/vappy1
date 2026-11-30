@@ -14,7 +14,7 @@ import unicodedata
 from .canned_replies import replies
 from .memory import memory
 from .news import headlines
-from .style import finish, hindi_date
+from .style import finish, hindi_date, time_greeting
 from .translit import to_roman
 from ..settings import get_settings
 
@@ -43,6 +43,52 @@ REMEMBER = [
     re.compile(r"याद रख(?:ना|ो|िए)?(?: कि)? (.+)$"),
     re.compile(r"^(.+?) याद रख(?:ना|ो|िए)?$"),
 ]
+# The person names the avatar itself: "tumhara naam Riya hai", "तुम्हारा नाम रिया रखते हैं", "I'll call you Riya".
+SET_AVATAR_NAME = [
+    re.compile(r"\b(?:your name is|your name will be|your new name is|i will call you|ill call you|i call you)\s+(.+)$"),
+    re.compile(r"\b(?:tumhara|tumhra|aapka|apka|tera)\s+naam\s+(.+)$"),
+    re.compile(r"(?:तुम्हारा|आपका|तेरा)\s+नाम\s+(.+)$"),
+    re.compile(r"\b(?:tumhe|tumko|aapko)\s+(.+?)\s+(?:bulaunga|bulaungi|bulayenge|kahunga|kahungi)$"),
+    re.compile(r"(?:तुम्हें|तुम्हे|तुमको|आपको)\s+(.+?)\s+(?:बुलाऊँगा|बुलाऊंगा|बुलाऊँगी|बुलाऊंगी|बुलाएँगे|बुलाएंगे|कहूँगा|कहूँगी)$"),
+]
+GET_AVATAR_NAME = re.compile(r"(what(?: is|s)? your name|tell me your name|who are you|(?:tumhara|tumhra|aapka|apka|tera) naam|"
+                             r"tum kaun ho|aap kaun ho|kaun ho tum|तुम्हारा नाम|आपका नाम|तेरा नाम|तुम कौन हो|आप कौन हो|आप कौन हैं)")
+ASKING = re.compile(r"\b(?:what|whats|who|tell|kya|kaun|batao|bata|bataiye)\b|क्या|कौन|बताओ|बताइए|बता")
+# Words around a chosen name that are not part of it ("रिया रख दो" → "रिया").
+NAME_GIVING = set("rakh rakho rakhte rakhenge rakhta rakhti rakhunga do dete denge hai hain he hoga hogi chalo ok okay achha acha "
+                  "theek thik ji to aaj se ab tumhara aapka naam name your is will be ".split()
+                  + "रख रखो रखते रखेंगे रखता रखती रखूँगा रखूंगा दो देते देंगे है हैं होगा होगी चलो ठीक जी तो आज से अब तुम्हारा आपका नाम".split())
+
+NOT_GIVEN = set("bahut bohot accha achha acha sundar pyara pyaara kaisa kaisi kaise kya kyun nahi mat batao bata nice good "
+                "lovely beautiful what why बहुत अच्छा अच्छी सुंदर प्यारा कैसा कैसी कैसे क्या क्यों नहीं मत बताओ बता".split())
+
+
+def _given_name(raw):
+    """(roman, devanagari) of a name the person chose for the avatar, or (None, None)."""
+    words = [w for w in raw.split() if w not in NAME_GIVING]
+    if not words or any(w in NOT_GIVEN for w in words):  # "आपका नाम बहुत अच्छा है" is praise, not a name
+        return None, None
+    phrase = " ".join(words)
+    return clean_name(phrase), native_name(phrase)
+
+
+def _ask_avatar_name(avatar_id, lang):
+    memory.ask(avatar_id, "avatar_name")
+    memory.last_asked[avatar_id] = time.monotonic()
+    return _say(lang, "What would you like to call me? Give me any name you like.",
+                "आप मुझे किस नाम से बुलाना चाहेंगे? मेरा जो भी नाम रखना चाहें, रख दीजिए।")
+
+
+def _named(avatar_id, roman, native, lang):
+    memory.set_avatar_name(avatar_id, roman, native)
+    said = native if lang != "en" and native else roman
+    reply = _say(lang, f"What a lovely name! From today I'm {said}.", f"वाह, बहुत प्यारा नाम है! आज से मैं {said} हूँ।")
+    if not memory.load(avatar_id)["user_name"]:
+        memory.ask(avatar_id, "name")
+        reply += _say(lang, " And what's your name?", " और आपका नाम क्या है?")
+    return {"intents": ["set_avatar_name"], "reply": reply}
+
+
 RECALL = re.compile(r"(what do you remember|what do you know about me|tumhe kya yaad hai|kya yaad hai|"
                     r"mere baare mein kya pata|तुम्हें क्या याद है|क्या याद है|मेरे बारे में क्या पता)")
 FORGET = re.compile(r"(forget (?:me|everything)|sab bhool jao|sab kuch bhool jao|सब भूल जाओ)")
@@ -152,6 +198,19 @@ def handle(avatar_id, text):
     if FORGET.search(clean):
         memory.forget(avatar_id)
         return {"intents": ["forget"], "reply": _say(lang, "Okay, I've forgotten what you told me.", "ठीक है, मैंने सब भुला दिया।")}
+    # The avatar's own name: the person gives it ("तुम्हारा नाम रिया है") or asks it ("तुम्हारा नाम क्या है").
+    for pattern in SET_AVATAR_NAME:
+        match = pattern.search(clean)
+        if match:
+            roman, native = _given_name(match.group(1))
+            if roman:
+                return _named(avatar_id, roman, native, lang)
+    if GET_AVATAR_NAME.search(clean) and ASKING.search(clean) and len(clean.split()) <= 8:
+        if own := memory.avatar_name(avatar_id, lang):
+            return {"intents": ["get_avatar_name"], "reply": _say(lang, f"My name is {own}. You gave it to me!",
+                                                                  f"मेरा नाम {own} है। आपने ही तो रखा था!")}
+        return {"intents": ["get_avatar_name"], "reply": _say(lang, "I don't have a name yet.", "अभी तक मेरा कोई नाम नहीं है।")
+                + " " + _ask_avatar_name(avatar_id, lang)}
     if GET_NAME.search(clean):
         if data["user_name"]:
             return {"intents": ["get_name"], "reply": _say(lang, f"Your name is {data['user_name']}!", f"आपका नाम {spoken_name(data, lang)} है!")}
@@ -172,6 +231,11 @@ def handle(avatar_id, text):
             said = native if lang != "en" and native else name
             return {"intents": ["set_name"], "reply": _say(lang, f"Nice to meet you, {name}! I'll remember your name.",
                                                            f"आपसे मिलकर बहुत अच्छा लगा, {said}! मैं आपका नाम याद रखूँगा।")}
+    # A short answer right after "what would you like to call me?" is the avatar's new name.
+    if pending == "avatar_name" and len(clean.split()) <= 4 and replies.match(text) is None:
+        roman, native = _given_name(clean)
+        if roman:
+            return _named(avatar_id, roman, native, lang)
     # A short answer right after "what's your name?" is the name — unless it is a known phrase
     # ("theek hai", "ok", "thank you"), which must not become someone's name.
     if pending == "name" and len(clean.split()) <= 4 and replies.match(text) is None:
@@ -220,12 +284,15 @@ def greeting(avatar_id, ask_name=False):
     (app start-up) it always asks, because a different person may be in front of the frame;
     whatever name is said next replaces the saved one."""
     data = memory.load(avatar_id)
-    avatar = get_settings()["persona"]["name"]
+    hello = time_greeting()
+    # Not named yet: the person chooses its name first (it never introduces itself with one).
+    if not data.get("avatar_name"):
+        return finish(f"{hello}! ") + _ask_avatar_name(avatar_id, "hi")
     if data["user_name"] and not ask_name:
-        return finish(f"नमस्ते {spoken_name(data, 'hi')}! आपको देखकर बहुत अच्छा लगा।")
+        return finish(f"{hello} {spoken_name(data, 'hi')}! आपको देखकर बहुत अच्छा लगा।")
     memory.ask(avatar_id, "name")
     memory.last_asked[avatar_id] = time.monotonic()
-    return finish(f"नमस्ते! मैं {avatar} हूँ। आपका नाम क्या है?")
+    return finish(f"{hello}! आपका नाम क्या है?")
 
 
 def unclear(text):

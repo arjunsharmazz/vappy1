@@ -199,6 +199,9 @@ avatar_only = true
 # 270 = monitor clockwise ghumaya, 90 = anti-clockwise. Windows/Pi ki display setting se
 # screen pehle hi ghumayi ho to 0 rakho. R dabane par bhi badalta hai (browser yaad rakhta hai).
 rotate = 270
+# Chhota speaker (Pi par I2S amp + 3-5 W speaker): bhaari bass hata kar aur tez shabdon ko
+# dabakar awaaz saaf karta hai, taaki speaker phate nahi. Laptop par false.
+small_speaker = false
 
 # ============================================================
 #  Raspberry Pi (5, 4 GB) — ye values Pi par upar wali settings ki jagah lagti hain.
@@ -212,8 +215,10 @@ fps = 12
 analysis_fps = 1.0
 
 [pi.display]
-# Pi par frame chalte hi sirf avatar, poori (landscape) screen par
+# Pi par frame chalte hi sirf avatar, poori screen par
 avatar_only = true
+# GPIO wala chhota speaker: saaf awaaz ke liye filter
+small_speaker = true
 
 [pi.neural]
 # Nayi photo ka neural face Pi par nahi banta (20-30 min, bahut garmi). avtars/ wali photos

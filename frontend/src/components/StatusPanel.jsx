@@ -13,7 +13,7 @@ const STEPS = {
   voice:     { emoji: '🔊', label: 'आवाज़ तैयार कर रहा हूँ', hint: 'Preparing the voice', slow: [3, 6] },
   speaking:  { emoji: '🗣️', label: 'बोल रहा हूँ', hint: 'Speaking' },
   noticing:  { emoji: '👀', label: 'आपको देखकर ख़ुद बोल रहा है', hint: 'Not something you said — the avatar noticed you', slow: [6, 12] },
-  greeting:  { emoji: '👋', label: 'नमस्ते कह रहा है', hint: 'Greeting you' },
+  greeting:  { emoji: '👋', label: 'अभिवादन कर रहा है', hint: 'Greeting you' },
   paused:    { emoji: '⏸️', label: 'रुका हुआ — कोई सामने नहीं', hint: 'Paused: nobody in front' },
   error:     { emoji: '⚠️', label: 'कुछ गड़बड़ हुई', hint: '' },
 };

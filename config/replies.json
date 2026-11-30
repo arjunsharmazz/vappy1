@@ -4,7 +4,7 @@
     "patterns.en = English phrases, patterns.hinglish = Hindi in Roman letters, patterns.hi = Hindi in Devanagari.",
     "English input gets replies.en. Hindi or Hinglish input gets replies.hinglish, written in DEVANAGARI so the Hindi voice sounds natural (Roman Hinglish is read with an English accent).",
     "Write verbs in the masculine form (karta hoon / करता हूँ). With persona gender = female the app changes them (करती हूँ, रखूँगी) automatically.",
-    "Placeholders: {name} avatar name, {user} the person's name, {time} {date} {day} (English), {time_hi} {date_hi} {day_hi} (Hindi, e.g. रात के 9 बजकर 15 मिनट).",
+    "Placeholders: {name} the name the person gave the avatar, {greeting} / {greeting_hi} Good morning/afternoon/evening/night by the clock, {user} the person's name, {time} {date} {day} (English), {time_hi} {date_hi} {day_hi} (Hindi, e.g. रात के 9 बजकर 15 मिनट).",
     "Name, remember/recall, news and maths are handled in code (backend/app/brain/skills.py), not here.",
     "You can edit this file while the app runs; changes are picked up on the next message."
   ],
@@ -44,12 +44,12 @@
       },
       "replies": {
         "en": [
-          "Hi {user}! It's so nice to see you.",
+          "{greeting} {user}! It's so nice to see you.",
           "Hey there {user}! I'm happy you're here."
         ],
         "hinglish": [
-          "नमस्ते {user}! आपको देखकर बहुत अच्छा लगा।",
-          "नमस्ते {user} जी! आपका स्वागत है।",
+          "{greeting_hi} {user}! आपको देखकर बहुत अच्छा लगा।",
+          "{greeting_hi} {user} जी! आपका स्वागत है।",
           "अरे {user}, आ गए आप! बहुत अच्छा लगा।"
         ]
       }
@@ -295,11 +295,11 @@
       "replies": {
         "en": [
           "Good evening! How was your day?",
-          "Hello! I hope your day is going well."
+          "{greeting}! I hope your day is going well."
         ],
         "hinglish": [
           "गुड इवनिंग! आज का दिन कैसा रहा?",
-          "नमस्ते! उम्मीद है आपका दिन अच्छा जा रहा है।"
+          "{greeting_hi}! उम्मीद है आपका दिन अच्छा जा रहा है।"
         ]
       }
     },

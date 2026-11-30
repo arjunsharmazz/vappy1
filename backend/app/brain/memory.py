@@ -36,13 +36,29 @@ class MemoryStore:
             if isinstance(data, dict):
                 data.setdefault("user_name", None)
                 data.setdefault("user_name_native", None)
+                data.setdefault("avatar_name", None)
+                data.setdefault("avatar_name_native", None)
                 data["notes"] = [n for n in data.get("notes", []) if isinstance(n, str)][-MAX_NOTES:]
                 return data
         except FileNotFoundError:
             pass
         except (OSError, ValueError) as error:
             log.warning("Memory for %s unreadable (%s); starting fresh", avatar_id, error)
-        return {"user_name": None, "user_name_native": None, "notes": []}
+        return {"user_name": None, "user_name_native": None, "avatar_name": None, "avatar_name_native": None, "notes": []}
+
+    def set_avatar_name(self, avatar_id, name, native=None):
+        """The name the person chose for the avatar itself."""
+        with self.lock:
+            data = self.load(avatar_id)
+            data["avatar_name"] = name
+            data["avatar_name_native"] = native
+            self._save(avatar_id, data)
+            self.pending.pop(avatar_id, None)
+            log.info("The avatar was given a name")
+
+    def avatar_name(self, avatar_id, lang="hi"):
+        data = self.load(avatar_id)
+        return (data.get("avatar_name_native") if lang != "en" else None) or data.get("avatar_name") or ""
 
     def _save(self, avatar_id, data):
         path = self._path(avatar_id)
@@ -68,8 +84,10 @@ class MemoryStore:
             self._save(avatar_id, data)
 
     def forget(self, avatar_id):
-        with self.lock:
-            self._save(avatar_id, {"user_name": None, "user_name_native": None, "notes": []})
+        with self.lock:  # forgets the person; the name they gave the avatar stays
+            old = self.load(avatar_id)
+            self._save(avatar_id, {"user_name": None, "user_name_native": None, "notes": [],
+                                   "avatar_name": old.get("avatar_name"), "avatar_name_native": old.get("avatar_name_native")})
             self.pending.pop(avatar_id, None)
 
     def ask(self, avatar_id, question):

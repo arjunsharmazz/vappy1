@@ -44,3 +44,13 @@ def hindi_day(now: datetime | None = None) -> str:
 def hindi_date(now: datetime | None = None) -> str:
     now = now or datetime.now()
     return f"{now.day} {MONTHS[now.month - 1]} {now.year}"
+
+
+def time_greeting(lang="hi", now=None):
+    """Good morning / afternoon / evening / night by the clock — the avatar never says "namaste"."""
+    hour = (now or datetime.now()).hour
+    key = ("morning" if 5 <= hour < 12 else "afternoon" if 12 <= hour < 17
+           else "evening" if 17 <= hour < 21 else "night")
+    if lang == "en":
+        return f"Good {key}"
+    return {"morning": "गुड मॉर्निंग", "afternoon": "गुड आफ़्टरनून", "evening": "गुड ईवनिंग", "night": "गुड नाइट"}[key]

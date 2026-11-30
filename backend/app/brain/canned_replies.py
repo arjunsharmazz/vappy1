@@ -13,8 +13,8 @@ import threading
 import unicodedata
 from pathlib import Path
 
-from ..settings import ROOT, get_settings, persona_gender
-from .style import finish, hindi_date, hindi_day, hindi_time
+from ..settings import ROOT, current_avatar_name, get_settings, persona_gender
+from .style import finish, hindi_date, hindi_day, hindi_time, time_greeting
 
 log = logging.getLogger("brain.replies")
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -91,7 +91,10 @@ class CannedReplies:
         hour = now.hour % 12 or 12
         female = persona_gender() == "female"
         try:
-            text = text.format(name=get_settings()["persona"]["name"], user=user or "",
+            hindi = re.search(r"[ऀ-ॿ]", text) is not None
+            name = current_avatar_name.get() or ("आपका दोस्त" if hindi else "your friend")  # never a fixed product name
+            text = text.format(name=name, user=user or "",
+                               greeting=time_greeting("en", now), greeting_hi=time_greeting("hi", now),
                                gender_en="girl" if female else "boy", gender_hi="लड़की" if female else "लड़के",
                                time=f"{hour}:{now.minute:02d} {'AM' if now.hour < 12 else 'PM'}",
                                date=f"{now.day} {now.strftime('%B')} {now.year}", day=now.strftime("%A"),

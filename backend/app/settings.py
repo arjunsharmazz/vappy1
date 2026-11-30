@@ -38,7 +38,7 @@ DEFAULTS = {
                      "listen_only_when_present": False, "start_on_load": True, "ask_name_on_start": True,
                      "canned_replies_when_online": False},
     "neural": {"enabled": True},
-    "display": {"avatar_only": False, "rotate": 0},
+    "display": {"avatar_only": False, "rotate": 0, "small_speaker": False},
     "news": {"enabled": True, "feed_url": "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
              "feed_url_hi": "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi",
              "max_items": 3, "timeout_seconds": 4, "cache_minutes": 30},
@@ -212,6 +212,8 @@ def get_settings() -> dict:
 # The avatar being served right now may be a man or a woman (detected from its photo, or chosen
 # by the person); voice and Hindi verb forms follow it. Set per request; settings are the default.
 current_gender: ContextVar = ContextVar("current_gender", default=None)
+# The name the person gave this avatar (asked on first start); "" until they choose one.
+current_avatar_name: ContextVar = ContextVar("current_avatar_name", default="")
 
 
 def persona_gender() -> str:

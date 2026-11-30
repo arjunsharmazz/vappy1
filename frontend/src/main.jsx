@@ -16,6 +16,7 @@ import AvatarControls from './components/AvatarControls';
 import AvatarStatus from './components/AvatarStatus';
 import CameraPanel from './components/CameraPanel';
 import VolumeControl from './components/VolumeControl';
+import { setSmallSpeaker } from './volume';
 
 function Icon({ kind }) {
   const paths = {
@@ -137,6 +138,7 @@ function App() {
   const kioskParam = new URLSearchParams(window.location.search).get('kiosk');
   const [avatarOnlyChoice, setAvatarOnlyChoice] = useState(kioskParam === null ? null : kioskParam !== '0');
   const avatarOnly = avatarOnlyChoice ?? !!appConfig?.display?.avatar_only;
+  setSmallSpeaker(appConfig?.display?.small_speaker);  // Pi: clean up the voice for the small GPIO speaker
   // Portrait monitor: turn the avatar 90°/270° ([display] rotate). R cycles it; the browser remembers.
   const [rotateChoice, setRotateChoice] = useState(() => { try { const v = localStorage.getItem('rotate'); return v === null ? null : Number(v); } catch { return null; } });
   const rotation = avatarOnly ? ((rotateChoice ?? Number(appConfig?.display?.rotate || 0)) % 360 + 360) % 360 : 0;

@@ -1,6 +1,6 @@
 import { textToVisemes, fitVisemeTimeline, timelineFromWords } from '../animation/visemeTimeline';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onVolume, volumeGain } from '../volume';
+import { onVolume, speakerOutput, volumeGain } from '../volume';
 
 const emptyMotion = () => ({ speaking: false, mouthOpen: 0, amplitude: 0 });
 export const amplitudeToMouth = rms => {
@@ -140,7 +140,8 @@ export function useAvatarSpeech(avatarId) {
       const gain = context.createGain();
       gain.gain.value = volumeGain();
       source.connect(analyser);
-      analyser.connect(gain).connect(context.destination);
+      analyser.connect(gain);
+      speakerOutput(context, gain);  // small-speaker clean-up on the Pi, straight out elsewhere
       session.source = source; session.analyser = analyser;
       session.stopVolume = onVolume(value => gain.gain.setTargetAtTime(volumeGain(value), context.currentTime, .05));
       let playbackStarted = 0;

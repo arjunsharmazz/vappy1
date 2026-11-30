@@ -66,6 +66,7 @@ class SkillTests(unittest.TestCase):
         self.assertIsNone(self.say("Explain how rainbows form"))
 
     def test_greeting_asks_name_once(self):
+        memory.set_avatar_name(self.avatar, "Riya", "रिया")
         self.assertIn("नाम क्या है", skills.greeting(self.avatar))
         self.assertEqual(skills.maybe_ask_name(self.avatar, ["greeting"], "en"), "")  # asked recently
         memory.set_name(self.avatar, "Arjun")
@@ -150,7 +151,26 @@ class PendingNameTests(unittest.TestCase):
     def tearDown(self):
         self.root.stop(); self.temp.cleanup()
 
+    def test_avatar_is_named_by_the_person_and_greets_by_time(self):
+        from datetime import datetime
+        from app.brain.style import time_greeting
+        start = skills.greeting(self.avatar, ask_name=True)
+        self.assertNotIn("नमस्ते", start)
+        self.assertIn("किस नाम से बुलाना", start)                       # asks for ITS name, introduces nobody
+        self.assertIn("रिया", skills.handle(self.avatar, "रिया रख दो")["reply"])
+        self.assertEqual(memory.load(self.avatar)["avatar_name_native"], "रिया")  # spoken in Devanagari
+        self.assertEqual(memory.peek_pending(self.avatar), "name")       # then asks the person's name
+        self.assertIn("रिया", skills.handle(self.avatar, "तुम्हारा नाम क्या है")["reply"])
+        self.assertIsNone(skills.handle(self.avatar, "आपका नाम बहुत अच्छा है"))  # praise, not a rename
+        skills.handle(self.avatar, "your name is Maya")
+        self.assertEqual(memory.load(self.avatar)["avatar_name"], "Maya")
+        memory.forget(self.avatar)
+        self.assertEqual(memory.load(self.avatar)["avatar_name"], "Maya")  # forgetting the person keeps its name
+        self.assertEqual([time_greeting(now=datetime(2026, 1, 1, h)) for h in (8, 14, 19, 23)],
+                         ["गुड मॉर्निंग", "गुड आफ़्टरनून", "गुड ईवनिंग", "गुड नाइट"])
+
     def test_name_question_survives_small_talk(self):
+        memory.set_avatar_name(self.avatar, "Riya", "रिया")
         skills.greeting(self.avatar)                     # "Aapka naam kya hai?"
         self.assertIsNone(skills.handle(self.avatar, "How are you?"))  # answered by ready replies
         self.assertIn("Arjun", skills.handle(self.avatar, "Arjun.")["reply"])

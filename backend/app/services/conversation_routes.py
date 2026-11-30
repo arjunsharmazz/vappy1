@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
 from ..config import AVATAR_DATA, UPLOADS
-from ..settings import get_settings, current_gender
+from ..settings import get_settings, current_gender, current_avatar_name
 from .gender import avatar_gender
 from ..brain.canned_replies import replies
 from ..brain.memory import memory
@@ -257,6 +257,7 @@ async def converse(avatar_id: str, body: ConversationRequest):
 
     async def generate():
         current_gender.set(avatar_gender(avatar_id, AVATAR_DATA))  # this response's Hindi verb forms
+        current_avatar_name.set(memory.avatar_name(avatar_id))  # the name the person gave it
         started = time.perf_counter()
         first = None
         answer, pending = '', ''
@@ -443,10 +444,12 @@ async def greet(avatar_id: str, start: bool = False):
     Someone it already knows is greeted like a friend: by name, with something from memory."""
     valid_avatar(avatar_id)
     current_gender.set(avatar_gender(avatar_id, AVATAR_DATA))
+    current_avatar_name.set(memory.avatar_name(avatar_id))
     ask = start and get_settings()['conversation']['ask_name_on_start']
     known = memory.load(avatar_id)
-    if not ask and known.get('user_name') and llm.online_ready():
-        situation = ('just came and sat in front of you. Greet them warmly by name in one short sentence, then '
+    if not ask and known.get('user_name') and known.get('avatar_name') and llm.online_ready():
+        situation = (f'just came and sat in front of you. Greet them warmly by name in one short sentence, starting with '
+                     f'"{skills.time_greeting()}" (not नमस्ते; do not introduce yourself), then '
                      + await run_in_threadpool(profile.checkin_hint, avatar_id))
         messages = build_online_prompt([], observation_text(situation), facts=skills.facts_for_prompt(avatar_id),
                                        noticed=situation)

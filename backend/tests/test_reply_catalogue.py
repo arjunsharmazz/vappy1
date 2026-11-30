@@ -54,6 +54,7 @@ class StartGreetingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, patch.object(memory, "root", Path(folder)):
             avatar = str(uuid4())
             memory.set_name(avatar, "Arjun", "अर्जुन")
+            memory.set_avatar_name(avatar, "Riya", "रिया")
             self.assertIn("अर्जुन", skills.greeting(avatar))                    # walking up: greets by name
             self.assertIn("नाम क्या है", skills.greeting(avatar, ask_name=True))  # app start: asks again
             self.assertEqual(memory.peek_pending(avatar), "name")
