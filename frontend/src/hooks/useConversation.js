@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { imageCommand } from '../voiceCommands';
 
 // Devanagari so the Hindi voice says them naturally (Roman text is read with an English accent).
 const FILLERS = ['हम्म।', 'अच्छा।', 'हाँ।', 'एक सेकंड।', 'हम्म, अच्छा।'];
 const FILLER_DELAY_MS = 1400;
 
-export function useConversation(avatarId, speech, { onEmotion } = {}) {
+export function useConversation(avatarId, speech, { onEmotion, onImageCommand } = {}) {
   const emotionRef = useRef(onEmotion); emotionRef.current = onEmotion;
+  const imageCommandRef = useRef(onImageCommand); imageCommandRef.current = onImageCommand;
   const [phase, setPhase] = useState('idle');
   // What started the current turn: the person ('speech'), the avatar noticing something
   // ('observation') or a greeting ('greeting') — shown in the status panel.
@@ -111,6 +113,9 @@ export function useConversation(avatarId, speech, { onEmotion } = {}) {
       }
       if (!text?.trim()) throw new Error('Please record or type a message.');
       if (text.length > 500) throw new Error('That message is too long. Please use a shorter recording.');
+      // "इमेज चेंज करो": the frame switches the avatar itself; the new avatar then greets.
+      const command = !observing && imageCommandRef.current ? imageCommand(text) : null;
+      if (command && imageCommandRef.current(command)) { stop(); return; }
       setMessages(old => [...old.slice(-6), ...(observing ? [] : [{ role: 'YOU', text }]), { role: 'AVATAR', text: '' }]);
       setPhase('thinking');
       const response = await fetch(`/avatar/${avatarId}/conversation`, { method: 'POST',

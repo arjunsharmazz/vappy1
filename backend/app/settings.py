@@ -38,6 +38,7 @@ DEFAULTS = {
                      "listen_only_when_present": False, "start_on_load": True, "ask_name_on_start": True,
                      "canned_replies_when_online": False},
     "neural": {"enabled": True},
+    "display": {"avatar_only": False, "rotate": 0},
     "news": {"enabled": True, "feed_url": "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
              "feed_url_hi": "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi",
              "max_items": 3, "timeout_seconds": 4, "cache_minutes": 30},
@@ -242,6 +243,7 @@ def public_settings() -> dict:
         "tts": {"provider": s["tts"]["provider"]},
         "vision": dict(s["vision"]),
         "neural": {"enabled": s["neural"]["enabled"]},
+        "display": dict(s["display"]),
         # The face is drawn at 30 fps on a Raspberry Pi (less heat), 60 fps on a PC.
         "render_fps": 30 if s["device"]["resolved_profile"] in ("pi4", "pi5") else 60,
         "conversation": {key: value for key, value in s["conversation"].items() if key != "replies_file"},

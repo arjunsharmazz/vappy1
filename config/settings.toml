@@ -190,6 +190,16 @@ cache_minutes = 30
 # pehle se taiyaar hoti hain (backend/scripts/prepare_avatars.py) aur Pi par turant chalti hain.
 enabled = true
 
+[display]
+# true = screen par sirf avatar, poori screen par (camera/status panel, menu button, frame chhupe).
+# Keyboard: M = menu khole/band, K = sirf-avatar view on/off, R = screen ghumaye.
+# URL me ?kiosk=0 se poora UI wapas.
+avatar_only = true
+# Monitor khada (portrait) rakha hai to avatar ko ghumao: 0 = seedha (landscape),
+# 270 = monitor clockwise ghumaya, 90 = anti-clockwise. Windows/Pi ki display setting se
+# screen pehle hi ghumayi ho to 0 rakho. R dabane par bhi badalta hai (browser yaad rakhta hai).
+rotate = 270
+
 # ============================================================
 #  Raspberry Pi (5, 4 GB) — ye values Pi par upar wali settings ki jagah lagti hain.
 #  Laptop/PC par inka koi asar nahi. Maqsad: kam garmi, kam load, phir bhi sab chale.
@@ -200,6 +210,10 @@ width = 480
 height = 360
 fps = 12
 analysis_fps = 1.0
+
+[pi.display]
+# Pi par frame chalte hi sirf avatar, poori (landscape) screen par
+avatar_only = true
 
 [pi.neural]
 # Nayi photo ka neural face Pi par nahi banta (20-30 min, bahut garmi). avtars/ wali photos

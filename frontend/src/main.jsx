@@ -131,6 +131,28 @@ function App() {
   const speechPanel = useRef(null);
   const frameElement = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Avatar-only view (Raspberry Pi kiosk): just the avatar, filling the screen. settings.toml
+  // [display] avatar_only (on for the Pi); ?kiosk=1 / ?kiosk=0 overrides; K toggles, M = menu.
+  const kioskParam = new URLSearchParams(window.location.search).get('kiosk');
+  const [avatarOnlyChoice, setAvatarOnlyChoice] = useState(kioskParam === null ? null : kioskParam !== '0');
+  const avatarOnly = avatarOnlyChoice ?? !!appConfig?.display?.avatar_only;
+  // Portrait monitor: turn the avatar 90°/270° ([display] rotate). R cycles it; the browser remembers.
+  const [rotateChoice, setRotateChoice] = useState(() => { try { const v = localStorage.getItem('rotate'); return v === null ? null : Number(v); } catch { return null; } });
+  const rotation = avatarOnly ? ((rotateChoice ?? Number(appConfig?.display?.rotate || 0)) % 360 + 360) % 360 : 0;
+  useEffect(() => {
+    const onKey = event => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.ctrlKey || event.altKey) return;
+      if (event.key === 'm' || event.key === 'M') setMenuOpen(open => !open);
+      if (event.key === 'k' || event.key === 'K') setAvatarOnlyChoice(() => !avatarOnly);
+      if ((event.key === 'r' || event.key === 'R') && avatarOnly) {
+        const next = (rotation + 90) % 360;
+        setRotateChoice(next);
+        try { localStorage.setItem('rotate', String(next)); } catch { /* not saved */ }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [avatarOnly, rotation]);
   const [handsFreeState, setHandsFreeState] = useState('off');
   // Start-up conversation: once per portrait. Browsers only allow sound after a tap, unless
   // they run as a kiosk with autoplay allowed (Raspberry Pi) — then it starts by itself.
@@ -180,6 +202,14 @@ function App() {
     }).catch(error => {
       if (error.name !== 'AbortError') { setStatus('error'); setMessage(error.message); }
     });
+  };
+  // Voice command "इमेज चेंज करो" / "पिछली फोटो": open the next/previous ready-made avatar.
+  const changeImage = direction => {
+    if (library.length < 2 || busy.current) return false;
+    const at = library.findIndex(item => item.avatar_id === avatar?.avatar_id);
+    const next = library[((at < 0 ? 0 : at) + (direction === 'previous' ? -1 : 1) + library.length) % library.length];
+    setTimeout(() => openAvatar(next.avatar_id, next.name), 0);
+    return true;
   };
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('avatar');
@@ -248,8 +278,12 @@ function App() {
     }
     if (allowed) startConversation();
   }, [needsTap]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className={`stage text-slate-100 ${cameraSlot && cameraPanel ? 'with-camera' : ''}`}>
-    {cameraSlot && (cameraPanel
+  // Keep the face in view when the photo is cropped to fill a landscape screen.
+  const faceBox = avatar?.face_box, faceFocus = faceBox && avatar?.image_width ? {
+    '--face-x': `${Math.round((faceBox.x + faceBox.width / 2) / avatar.image_width * 100)}%`,
+    '--face-y': `${Math.round((faceBox.y + faceBox.height * .45) / avatar.image_height * 100)}%` } : undefined;
+  return <div className={`stage text-slate-100 ${avatarOnly ? `avatar-only rot-${rotation}` : cameraSlot && cameraPanel ? 'with-camera' : ''}`} style={faceFocus}>
+    {cameraSlot && !avatarOnly && (cameraPanel
       ? <CameraPanel latest={gaze.latest} mirror={appConfig?.vision?.mirror ?? true} status={gaze.status} onClose={() => showCameraPanel(false)}
           waiting={cameraWaiting} onEnable={() => { if (!tracking) toggleTracking(); }}/>
       : <button className="cam-toggle" onClick={() => showCameraPanel(true)}>📷 Live camera</button>)}
@@ -335,7 +369,7 @@ function App() {
       <ConversationPanel key={avatar?.avatar_id || 'empty'} avatarId={avatar?.face_detected && faceReady ? avatar.avatar_id : null} speech={speech}
         control={conversationControl} onBusy={setConversationBusy} config={appConfig} personPresent={gaze.status.present} onMood={setMood}
         onHandsFree={setHandsFreeState} startSignal={startSignal}
-        camera={cameraVisible ? gaze.latest : null} social={social} avatarGender={voice}
+        camera={cameraVisible ? gaze.latest : null} social={social} avatarGender={voice} showStatus={!avatarOnly} onImageCommand={changeImage}
         onExpression={feeling => { social.current.replyEmotion = { name: feeling, at: performance.now() }; const type = EXPRESSIONS[feeling]; if (type) setAction({ type, id: Date.now() }); }}/>
       </section>
       <section className="drawer-section" aria-label="Speak typed text">

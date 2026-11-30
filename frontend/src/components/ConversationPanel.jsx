@@ -12,13 +12,13 @@ const handsFreeLabels = { starting: 'STARTING MICROPHONE…', listening: 'LISTEN
   paused: 'PAUSED — NOBODY IN FRONT', error: 'MICROPHONE ERROR', off: 'LIVE' };
 const AWAY_BEFORE_GREETING_MS = 20000;
 
-export default function ConversationPanel({ avatarId, speech, control, onBusy, config, personPresent = false, onMood = () => {}, onHandsFree = () => {}, startSignal = 0, onExpression = () => {}, camera = null, social = null, avatarGender = null }) {
+export default function ConversationPanel({ avatarId, speech, control, onBusy, config, personPresent = false, onMood = () => {}, onHandsFree = () => {}, startSignal = 0, onExpression = () => {}, camera = null, social = null, avatarGender = null, showStatus = true, onImageCommand = null }) {
   const settings = config?.conversation || {};
   const [text, setText] = useState('');
   const [clearing, setClearing] = useState(false);
   const [notice, setNotice] = useState('');
   const [handsFree, setHandsFree] = useState(false);
-  const conversation = useConversation(avatarId, speech, { onEmotion: onExpression });
+  const conversation = useConversation(avatarId, speech, { onEmotion: onExpression, onImageCommand });
   const online = config?.brain === 'online';
   const microphone = useMicrophone((blob, duration) => conversation.request(null, blob, duration));
   const transcript = useRef(null);
@@ -91,7 +91,7 @@ export default function ConversationPanel({ avatarId, speech, control, onBusy, c
     error: conversation.error || microphone.error || listening.error });
   const lastHeard = [...conversation.messages].reverse().find(m => m.role === 'YOU')?.text || '';
   const lastReply = [...conversation.messages].reverse().find(m => m.role === 'AVATAR' && m.text)?.text || '';
-  const statusPanel = avatarId && typeof document !== 'undefined' && createPortal(
+  const statusPanel = showStatus && avatarId && typeof document !== 'undefined' && createPortal(
     <StatusPanel status={currentStatus} level={listening.level || 0} lastHeard={lastHeard} lastReply={lastReply}
       error={listening.error || conversation.error || microphone.error} female={avatarGender === 'female'}/>, document.body);
   return <section className="conversation-panel" aria-label="Voice conversation">
