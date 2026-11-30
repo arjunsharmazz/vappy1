@@ -1,6 +1,6 @@
 import { textToVisemes, fitVisemeTimeline, timelineFromWords } from '../animation/visemeTimeline';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getVolume, onVolume } from '../volume';
+import { onVolume, volumeGain } from '../volume';
 
 const emptyMotion = () => ({ speaking: false, mouthOpen: 0, amplitude: 0 });
 export const amplitudeToMouth = rms => {
@@ -138,11 +138,11 @@ export function useAvatarSpeech(avatarId) {
       source.buffer = buffer;
       // Volume sits after the analyser, so the mouth moves the same at any loudness.
       const gain = context.createGain();
-      gain.gain.value = getVolume();
+      gain.gain.value = volumeGain();
       source.connect(analyser);
       analyser.connect(gain).connect(context.destination);
       session.source = source; session.analyser = analyser;
-      session.stopVolume = onVolume(value => gain.gain.setTargetAtTime(value, context.currentTime, .05));
+      session.stopVolume = onVolume(value => gain.gain.setTargetAtTime(volumeGain(value), context.currentTime, .05));
       let playbackStarted = 0;
       const samples = new Float32Array(analyser.fftSize);
       let smoothMouth = 0, lastDebug = 0, lastTime = performance.now();

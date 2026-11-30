@@ -180,5 +180,17 @@ def get_speech_audio(avatar_id: str, speech_id: str):
 # same server, so one process on port 8000 runs everything (no Node/Vite dev server needed).
 # Mounted last so every API route above keeps priority.
 _DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+class _Frontend(StaticFiles):
+    """index.html is always re-checked, so after update.sh the browser loads the new build
+    (otherwise Chromium may keep showing the old page from its cache for hours)."""
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if not path.replace("\\", "/").startswith("assets/"):  # hashed names: safe to cache
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 if (_DIST / "index.html").is_file():
-    app.mount("/", StaticFiles(directory=_DIST, html=True), name="frontend")
+    app.mount("/", _Frontend(directory=_DIST, html=True), name="frontend")
