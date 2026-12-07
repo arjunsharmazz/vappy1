@@ -136,6 +136,16 @@
 .top-clock b { display: block; font-size: clamp(22px, 5vmin, 54px); font-weight: 600; letter-spacing: .02em; }
 .top-clock span { display: block; font-size: clamp(12px, 2.2vmin, 22px); opacity: .85; }
 
+/* Internet / AI status light, top-right. */
+.net-status { position: absolute; top: 2.5%; right: 3%; z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px; background: #0b0d1499; color: #fff; font-size: clamp(11px, 1.8vmin, 16px); white-space: nowrap; }
+.net-status i { width: 9px; height: 9px; border-radius: 50%; background: #999; }
+.net-status.ok i { background: #2bff88; box-shadow: 0 0 8px #2bff88; }
+.net-status.warn i { background: #ffc83d; box-shadow: 0 0 8px #ffc83d; }
+.net-status.bad i { background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; animation: net-blink 1.2s infinite; }
+.net-status.bad { color: #ffd0d5; }
+@keyframes net-blink { 50% { opacity: .3; } }
+
 /* Camera on the avatar screen: a small window at the left middle, hidden with ◀ / C / voice. */
 .cam-panel.compact { position: absolute; left: 2%; top: 50%; bottom: auto; transform: translateY(-50%); width: clamp(150px, 30%, 360px);
   z-index: 7; border-radius: 12px; animation: cam-slide .3s ease-out; }

@@ -8,7 +8,6 @@ arrive within `first_word_seconds`, the next model in `fallback_models` is tried
 person is never left waiting half a minute.
 """
 import asyncio
-import contextlib
 import json
 import logging
 import time
@@ -39,14 +38,49 @@ _shared = {}
 
 def _client():
     """One open connection to the AI service, reused every turn (no new TLS handshake each
-    reply: ~0.3–0.6 s saved, more on a Raspberry Pi). One per event loop."""
+    reply: ~0.3–0.6 s saved, more on a Raspberry Pi). One per event loop.
+    IPv4 only: on home networks with half-working IPv6 (common with Pi Wi-Fi) Python would try
+    IPv6 first and fail although the browser shows the internet working."""
     loop = asyncio.get_running_loop()
     client = _shared.get(id(loop))
     if client is None or client.is_closed:
         _shared.clear()  # an old loop's client cannot be used here
-        client = _shared[id(loop)] = httpx.AsyncClient(
-            limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=120))
+        client = _shared[id(loop)] = httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(
+            local_address='0.0.0.0', retries=1, limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=60)))
     return client
+
+
+def classify(error):
+    """Why a call to the AI service failed, in words the status light and the avatar can use."""
+    text = str(error)
+    if 'HTTP 429' in text:
+        return 'limit'      # too many questions per minute (free API key)
+    if 'HTTP 401' in text or 'HTTP 403' in text or ('HTTP 400' in text and 'key' in text.lower()):
+        return 'key'        # API key wrong or not allowed
+    if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout, OSError)) or 'getaddrinfo' in text:
+        return 'offline'    # cannot reach the internet / DNS / clock (certificate) problem
+    if isinstance(error, httpx.TimeoutException):
+        return 'slow'
+    if 'HTTP 5' in text:
+        return 'server'     # Google's side is busy
+    return 'error'
+
+
+class Health:
+    """How the last real calls to the AI service went: shown as the status light at the top."""
+    def __init__(self):
+        self.kind, self.detail, self.latency_ms, self.at = 'unknown', '', None, 0.0
+
+    def ok(self, ms):
+        self.kind, self.detail, self.latency_ms, self.at = 'ok', '', round(ms), time.monotonic()
+
+    def failed(self, error):
+        self.kind, self.at = classify(error), time.monotonic()
+        self.detail = (str(error) or type(error).__name__)[:160]
+        return self.kind
+
+
+health = Health()
 
 
 class Retryable(Exception):
@@ -71,6 +105,10 @@ class OnlineEngine:
         return bool(cfg['provider'] != 'none' and online_key() and cfg['base_url'] and cfg['model'])
 
     def available(self):
+        # Without the local model there is nothing better to switch to: always try the internet
+        # again (one hiccup used to make every answer "internet is slow" for 20 s).
+        if not get_settings()['llm']['local_fallback']:
+            return self.configured()
         return self.configured() and time.monotonic() - self.failed_at >= RETRY_SECONDS
 
     def name(self):
@@ -121,7 +159,11 @@ class OnlineEngine:
                             tasks[1] = asyncio.create_task(run(1))
                         elif len(failures) >= len(tasks):
                             self.failed_at = time.monotonic()
-                            raise RuntimeError(f'Online AI unavailable: {failures[-1]}')
+                            # A 429 on one model and a timeout on the other: the clearer reason wins.
+                            kinds = [classify(f) for f in failures]
+                            worst = next((f for k in ('offline', 'key', 'limit') for f, fk in zip(failures, kinds) if fk == k), failures[-1])
+                            health.failed(worst)
+                            raise RuntimeError(f'Online AI unavailable: {worst}')
                     else:  # an empty answer
                         return
                 elif index == winner:
@@ -144,14 +186,18 @@ class OnlineEngine:
         headers = {'Authorization': f'Bearer {online_key()}'}
         # The read timeout bounds the wait for the first word (and any later pause).
         timeout = httpx.Timeout(max(3, cfg['first_word_seconds']), connect=5)
-        async with contextlib.nullcontext(_client()) as client:  # shared, kept open between turns
-            for attempt in (1, 2):
+        client = _client()  # shared, kept open between turns
+        started_at, thinking_retry, stale_retry = time.monotonic(), False, False
+        while True:
+            said = False
+            try:
                 async with client.stream('POST', cfg['base_url'] + '/chat/completions',
                                          json=body, headers=headers, timeout=timeout) as response:
-                    if response.status_code == 400 and attempt == 1 and 'reasoning_effort' in body:
+                    if response.status_code == 400 and not thinking_retry and 'reasoning_effort' in body:
                         # This model has no adjustable thinking; ask again without it.
                         await response.aread()
                         body.pop('reasoning_effort')
+                        thinking_retry = True
                         continue
                     if response.status_code >= 400:
                         detail = (await response.aread()).decode('utf-8', 'replace')[:300]
@@ -166,8 +212,17 @@ class OnlineEngine:
                         choices = data.get('choices') or [{}]
                         content = (choices[0].get('delta') or {}).get('content')
                         if content:
+                            if not said:
+                                health.ok((time.monotonic() - started_at) * 1000)
+                            said = True
                             yield content
                     return
+            except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as error:
+                # A kept-open connection the server had quietly closed: once more on a fresh one.
+                if said or stale_retry:
+                    raise
+                stale_retry = True
+                log.info('AI connection was closed by the server (%s); retrying once', type(error).__name__)
 
 
 online = OnlineEngine()

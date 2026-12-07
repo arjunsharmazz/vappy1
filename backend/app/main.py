@@ -87,6 +87,42 @@ def config():
 def health():
     return {"status": "ok", "device": "cpu"}
 
+
+_net_cache = {"at": -1e9, "result": None}
+
+
+def _internet_check():
+    """Can this machine open a connection (IPv4) to the AI service right now? ~0.1–0.5 s."""
+    import socket
+    import time
+    from urllib.parse import urlparse
+    from .services.local_ai.online_llm import online
+    host = urlparse(online.config()["base_url"]).hostname or "generativelanguage.googleapis.com"
+    start = time.monotonic()
+    try:
+        address = socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM)[0][4]
+    except OSError:
+        return {"internet": False, "reason": "dns", "ms": None}
+    try:
+        with socket.create_connection(address, timeout=3):
+            return {"internet": True, "reason": "", "ms": round((time.monotonic() - start) * 1000)}
+    except OSError:
+        return {"internet": False, "reason": "connect", "ms": None}
+
+
+@app.get("/health/net")
+async def net_status():
+    """Status light at the top of the frame: internet + how the last AI call went."""
+    import time
+    from .services.local_ai.online_llm import health as ai_health, online
+    now = time.monotonic()
+    if now - _net_cache["at"] > 15 or _net_cache["result"] is None:
+        _net_cache["result"] = await run_in_threadpool(_internet_check)
+        _net_cache["at"] = now
+    recent = ai_health.kind != "unknown" and now - ai_health.at < 120
+    return {**_net_cache["result"], "ai_configured": online.configured(),
+            "ai": ai_health.kind if recent else "unknown", "ai_ms": ai_health.latency_ms if recent else None}
+
 def save_avatar(data: bytes, suffix: str):
     encoded, face_detected, details = process_image(data, suffix)
     return create_avatar(encoded, face_detected, details, UPLOADS, AVATAR_DATA)

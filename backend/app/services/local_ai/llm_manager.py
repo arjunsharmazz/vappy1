@@ -9,8 +9,17 @@ import time
 import httpx
 
 from .base_llm import LanguageModelEngine
-from .online_llm import online
+from .online_llm import health as online_health, online
 from ...settings import get_settings
+
+# What the avatar says when the online AI could not answer, by the actual reason.
+UNAVAILABLE = {
+    'offline': 'माफ़ कीजिए, अभी इंटरनेट से जुड़ नहीं पा रहा। एक बार कनेक्शन देख लीजिए, फिर बोलिए।',
+    'limit': 'अभी एक मिनट में बहुत सारे सवाल हो गए। बस एक मिनट रुककर फिर से बोलिए।',
+    'key': 'AI की चाबी, यानी API key में कुछ दिक्कत है। settings में key जाँचनी होगी।',
+    'server': 'AI की तरफ़ अभी भीड़ है। एक बार फिर से बोलिए?',
+    'slow': 'माफ़ कीजिए, अभी इंटरनेट थोड़ा धीमा है। एक बार फिर से बोलिए?',
+}
 
 ROOT = Path(__file__).resolve().parents[4]
 log = logging.getLogger('brain.llm')
@@ -133,8 +142,9 @@ class LLMManager:
                 log.warning('Online AI unavailable (%s)', str(error)[:200] or type(error).__name__)
                 if not get_settings()['llm']['local_fallback']:
                     # The tiny laptop model answered nonsense and loaded the CPU: say so honestly.
-                    self.last_source = 'internet-slow'
-                    yield 'माफ़ कीजिए, अभी इंटरनेट थोड़ा धीमा है। एक बार फिर से बोलिए?'
+                    kind = online_health.kind
+                    self.last_source = 'internet-' + kind
+                    yield UNAVAILABLE.get(kind, UNAVAILABLE['slow'])
                     return
         self.last_source = 'local-ai'
         async for token in self._local(messages, max_tokens):

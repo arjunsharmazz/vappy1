@@ -15,11 +15,11 @@ import httpx
 import numpy as np
 
 from ...settings import get_settings, online_key
-from ..local_ai.online_llm import online
+from ..local_ai.online_llm import classify, health, online
 
 log = logging.getLogger('audio.stt.online')
 SILENCE = '<silence>'
-RETRY_SECONDS = 30
+RETRY_SECONDS = 8  # after a failure, use local whisper only this long, then try online again
 HEDGE_SECONDS = 1.8  # no text from the first model by then → ask the second one too
 _shared = None
 
@@ -29,7 +29,7 @@ def _client():
     (that alone costs ~0.3–0.6 s per request, more on a Raspberry Pi)."""
     global _shared
     if _shared is None or _shared.is_closed:
-        _shared = httpx.Client(limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=120))
+        _shared = httpx.Client(transport=httpx.HTTPTransport(local_address='0.0.0.0', retries=1), limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=120))
     return _shared
 PROMPT = ('You are a speech-to-text engine for a person in India who speaks Hindi, Hinglish or English. '
           'Transcribe exactly what they say in this recording. Write Hindi words in Devanagari and English words '
@@ -97,6 +97,9 @@ class OnlineSTT:
                     errors.append(future.exception())
                     log.warning('Online speech recognition with %s failed (%s)', model, str(future.exception())[:120])
             self.failed_at = time.monotonic()
+            if errors:
+                health.failed(min(errors, key=lambda e: ['offline', 'key', 'limit'].index(classify(e))
+                                  if classify(e) in ('offline', 'key', 'limit') else 9))
             raise RuntimeError(f'Online speech recognition failed: {errors[-1] if errors else "no answer"}')
         finally:
             pool.shutdown(wait=False, cancel_futures=True)

@@ -18,6 +18,7 @@ import CameraPanel from './components/CameraPanel';
 import VolumeControl from './components/VolumeControl';
 import PhotoSwitcher from './components/PhotoSwitcher';
 import TopClock from './components/TopClock';
+import NetStatus from './components/NetStatus';
 import IntroSplash from './components/IntroSplash';
 import { usePinchVolume } from './hooks/usePinchVolume';
 import { setSmallSpeaker } from './volume';
@@ -321,6 +322,7 @@ function App() {
           <span>👆 शुरू करने के लिए टैप करें · Tap to start</span></button>}
         <div id="subtitle-slot" className="subtitle-slot"/>
         <TopClock/>
+        <NetStatus/>
         {avatarOnly && cameraSlot && (cameraPanel
           ? <CameraPanel compact latest={gaze.latest} mirror={appConfig?.vision?.mirror ?? true} status={gaze.status}
               onClose={() => showCameraPanel(false)} waiting={cameraWaiting} onEnable={() => { if (!tracking) toggleTracking(); }}/>
