@@ -14,7 +14,8 @@ const EN = { neutral: 'NEUTRAL', smiling: 'SMILING', laughing: 'LAUGHING', laugh
   sad: 'SAD', crying: 'CRYING', angry: 'ANGRY', disgusted: 'DISGUST', fearful: 'FEAR', tense: 'TENSE', thinking: 'THINKING',
   tired: 'TIRED', yawning: 'YAWNING', confused: 'CONFUSED' };
 
-export default function CameraPanel({ latest, mirror = true, status, onClose, waiting = null, onEnable = () => {} }) {
+// compact: small window on the avatar screen (kiosk / Pi): just the video with the tracking box.
+export default function CameraPanel({ latest, mirror = true, status, onClose, waiting = null, onEnable = () => {}, compact = false }) {
   const canvas = useRef(null);
   const view = useRef(null);
   const [hud, setHud] = useState(null);
@@ -159,11 +160,11 @@ export default function CameraPanel({ latest, mirror = true, status, onClose, wa
 
   const a = hud?.analysis;
   const live = !waiting && status.connected && status.camera;
-  return <aside className="cam-panel" aria-label="Live camera tracking">
+  return <aside className={`cam-panel ${compact ? 'compact' : ''}`} aria-label="Live camera tracking">
     <div className="cam-head">
       <span className={`cam-dot ${live ? 'on' : ''}`}/>
-      <b>{live ? 'LIVE' : 'OFFLINE'}</b><span>VISION · TRACKING</span>
-      <button onClick={onClose} aria-label="Hide camera panel">✕</button>
+      <b>{live ? 'LIVE' : 'OFFLINE'}</b><span>{compact ? (a ? EN[a.emotion] || '' : '') : 'VISION · TRACKING'}</span>
+      <button onClick={onClose} aria-label="Hide camera panel">{compact ? '◀' : '✕'}</button>
     </div>
     <div className="cam-view" ref={view}>
       {waiting

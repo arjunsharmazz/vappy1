@@ -8,6 +8,7 @@ arrive within `first_word_seconds`, the next model in `fallback_models` is tried
 person is never left waiting half a minute.
 """
 import asyncio
+import contextlib
 import json
 import logging
 import time
@@ -31,8 +32,21 @@ PRESETS = {
 # every reply first waiting for network timeouts.
 RETRY_SECONDS = 20
 # No first word from the first model within this time → the second model is asked as well.
-HEDGE_SECONDS = 3.0
+HEDGE_SECONDS = 2.0
 RETRYABLE = {408, 429, 500, 502, 503, 504}
+_shared = {}
+
+
+def _client():
+    """One open connection to the AI service, reused every turn (no new TLS handshake each
+    reply: ~0.3–0.6 s saved, more on a Raspberry Pi). One per event loop."""
+    loop = asyncio.get_running_loop()
+    client = _shared.get(id(loop))
+    if client is None or client.is_closed:
+        _shared.clear()  # an old loop's client cannot be used here
+        client = _shared[id(loop)] = httpx.AsyncClient(
+            limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=120))
+    return client
 
 
 class Retryable(Exception):
@@ -130,10 +144,10 @@ class OnlineEngine:
         headers = {'Authorization': f'Bearer {online_key()}'}
         # The read timeout bounds the wait for the first word (and any later pause).
         timeout = httpx.Timeout(max(3, cfg['first_word_seconds']), connect=5)
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with contextlib.nullcontext(_client()) as client:  # shared, kept open between turns
             for attempt in (1, 2):
                 async with client.stream('POST', cfg['base_url'] + '/chat/completions',
-                                         json=body, headers=headers) as response:
+                                         json=body, headers=headers, timeout=timeout) as response:
                     if response.status_code == 400 and attempt == 1 and 'reasoning_effort' in body:
                         # This model has no adjustable thinking; ask again without it.
                         await response.aread()

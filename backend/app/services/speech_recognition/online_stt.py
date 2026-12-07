@@ -20,6 +20,17 @@ from ..local_ai.online_llm import online
 log = logging.getLogger('audio.stt.online')
 SILENCE = '<silence>'
 RETRY_SECONDS = 30
+HEDGE_SECONDS = 1.8  # no text from the first model by then → ask the second one too
+_shared = None
+
+
+def _client():
+    """One connection to the AI service kept open between turns: no new TLS handshake each time
+    (that alone costs ~0.3–0.6 s per request, more on a Raspberry Pi)."""
+    global _shared
+    if _shared is None or _shared.is_closed:
+        _shared = httpx.Client(limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=120))
+    return _shared
 PROMPT = ('You are a speech-to-text engine for a person in India who speaks Hindi, Hinglish or English. '
           'Transcribe exactly what they say in this recording. Write Hindi words in Devanagari and English words '
           'in English letters, exactly as spoken. Do not translate, do not answer, do not add or fix anything, no '
@@ -45,12 +56,18 @@ class OnlineSTT:
                 and online.available() and time.monotonic() - self.failed_at >= RETRY_SECONDS)
 
     def _ask(self, base_url, model, payload, prompt):
-        response = httpx.post(base_url + '/chat/completions', timeout=httpx.Timeout(8, connect=4),
-                              headers={'Authorization': f'Bearer {online_key()}'}, json={
-            'model': model, 'temperature': 0, 'max_tokens': 400,
-            'messages': [{'role': 'user', 'content': [
-                {'type': 'text', 'text': prompt},
-                {'type': 'input_audio', 'input_audio': {'data': payload, 'format': 'wav'}}]}]})
+        body = {'model': model, 'temperature': 0, 'max_tokens': 400,
+                'messages': [{'role': 'user', 'content': [
+                    {'type': 'text', 'text': prompt},
+                    {'type': 'input_audio', 'input_audio': {'data': payload, 'format': 'wav'}}]}]}
+        effort = get_settings()['online_ai']['thinking']
+        if effort:  # writing down words needs no thinking; "none" saves seconds on Gemini 3
+            body['reasoning_effort'] = effort
+        send = lambda: _client().post(base_url + '/chat/completions', timeout=httpx.Timeout(8, connect=4),
+                                      headers={'Authorization': f'Bearer {online_key()}'}, json=body)
+        response = send()
+        if response.status_code == 400 and body.pop('reasoning_effort', None):
+            response = send()  # this model has no adjustable thinking
         if response.status_code >= 400:
             raise RuntimeError(f'HTTP {response.status_code}')
         text = (response.json()['choices'][0]['message'].get('content') or '').strip().strip('"“”\'` ').strip()
@@ -58,7 +75,7 @@ class OnlineSTT:
 
     def transcribe(self, audio, hints=''):
         """audio: float32 16 kHz mono. Returns the text ('' for no speech); raises on failure.
-        Hedged like the brain: a second model is asked if the first is slow (>2.5 s) or fails."""
+        Hedged like the brain: a second model is asked if the first is slow (HEDGE_SECONDS) or fails."""
         from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
         llm = online.config()
         models = list(dict.fromkeys([get_settings()['stt']['online_model'] or llm['models'][0]] + llm['models']))[:2]
@@ -67,7 +84,7 @@ class OnlineSTT:
         pool = ThreadPoolExecutor(max_workers=2)
         try:
             pending = {pool.submit(self._ask, llm['base_url'], models[0], payload, prompt): models[0]}
-            done, _ = wait(pending, timeout=2.5)
+            done, _ = wait(pending, timeout=HEDGE_SECONDS)
             if (not done or next(iter(done)).exception()) and len(models) > 1:
                 pending[pool.submit(self._ask, llm['base_url'], models[1], payload, prompt)] = models[1]
             errors = []

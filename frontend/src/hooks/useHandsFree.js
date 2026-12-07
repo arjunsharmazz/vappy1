@@ -8,7 +8,7 @@ const PRE_ROLL_MS = 400;      // keep the start of the first word
 const START_FRAMES = 4;       // ~170 ms of voice before we call it speech
 const MIN_SPEECH_MS = 350;    // ignore coughs and clicks
 const MAX_SPEECH_MS = 15000;  // one turn at most
-const COOLDOWN_MS = 900;      // after the avatar stops, let its voice and the room go quiet first
+const COOLDOWN_MS = 600;      // after the avatar stops, let its voice and the room go quiet first
 const MIN_VOICED_MS = 180;    // real speech has this much clearly-loud audio; fan hum and clicks do not
 const MAX_FLOOR = .015;       // the noise estimate may never rise so high that normal speech is ignored
 

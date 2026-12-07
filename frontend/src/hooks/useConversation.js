@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { imageCommand } from '../voiceCommands';
+import { cameraCommand, imageCommand } from '../voiceCommands';
 
 // Devanagari so the Hindi voice says them naturally (Roman text is read with an English accent).
 const FILLERS = ['हम्म।', 'अच्छा।', 'हाँ।', 'एक सेकंड।', 'हम्म, अच्छा।'];
 const FILLER_DELAY_MS = 1400;
 
-export function useConversation(avatarId, speech, { onEmotion, onImageCommand } = {}) {
+export function useConversation(avatarId, speech, { onEmotion, onImageCommand, onCameraCommand } = {}) {
   const emotionRef = useRef(onEmotion); emotionRef.current = onEmotion;
   const imageCommandRef = useRef(onImageCommand); imageCommandRef.current = onImageCommand;
+  const cameraCommandRef = useRef(onCameraCommand); cameraCommandRef.current = onCameraCommand;
   const [phase, setPhase] = useState('idle');
   // What started the current turn: the person ('speech'), the avatar noticing something
   // ('observation') or a greeting ('greeting') — shown in the status panel.
@@ -116,6 +117,12 @@ export function useConversation(avatarId, speech, { onEmotion, onImageCommand } 
       // "इमेज चेंज करो": the frame switches the avatar itself; the new avatar then greets.
       const command = !observing && imageCommandRef.current ? imageCommand(text) : null;
       if (command && imageCommandRef.current(command)) { stop(); return; }
+      // "कैमरा बंद करो / दिखाओ": the camera window hides or shows; a short "okay" confirms it.
+      const camera = !observing && cameraCommandRef.current ? cameraCommand(text) : null;
+      if (camera && cameraCommandRef.current(camera)) {
+        stop(); speechRef.current.speak('ठीक है।', { keepContext: true }).catch(() => {});
+        return;
+      }
       setMessages(old => [...old.slice(-6), ...(observing ? [] : [{ role: 'YOU', text }]), { role: 'AVATAR', text: '' }]);
       setPhase('thinking');
       const response = await fetch(`/avatar/${avatarId}/conversation`, { method: 'POST',

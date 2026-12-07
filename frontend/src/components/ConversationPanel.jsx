@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StatusPanel, { statusKey } from './StatusPanel';
+import SubtitleChat from './SubtitleChat';
 import { useMicrophone } from '../hooks/useMicrophone';
 import { useConversation } from '../hooks/useConversation';
 import { useHandsFree } from '../hooks/useHandsFree';
@@ -12,13 +13,13 @@ const handsFreeLabels = { starting: 'STARTING MICROPHONE…', listening: 'LISTEN
   paused: 'PAUSED — NOBODY IN FRONT', error: 'MICROPHONE ERROR', off: 'LIVE' };
 const AWAY_BEFORE_GREETING_MS = 20000;
 
-export default function ConversationPanel({ avatarId, speech, control, onBusy, config, personPresent = false, onMood = () => {}, onHandsFree = () => {}, startSignal = 0, onExpression = () => {}, camera = null, social = null, avatarGender = null, showStatus = true, onImageCommand = null }) {
+export default function ConversationPanel({ avatarId, speech, control, onBusy, config, personPresent = false, onMood = () => {}, onHandsFree = () => {}, startSignal = 0, onExpression = () => {}, camera = null, social = null, avatarGender = null, showStatus = true, onImageCommand = null, onCameraCommand = null }) {
   const settings = config?.conversation || {};
   const [text, setText] = useState('');
   const [clearing, setClearing] = useState(false);
   const [notice, setNotice] = useState('');
   const [handsFree, setHandsFree] = useState(false);
-  const conversation = useConversation(avatarId, speech, { onEmotion: onExpression, onImageCommand });
+  const conversation = useConversation(avatarId, speech, { onEmotion: onExpression, onImageCommand, onCameraCommand });
   const online = config?.brain === 'online';
   const microphone = useMicrophone((blob, duration) => conversation.request(null, blob, duration));
   const transcript = useRef(null);
@@ -91,11 +92,17 @@ export default function ConversationPanel({ avatarId, speech, control, onBusy, c
     error: conversation.error || microphone.error || listening.error });
   const lastHeard = [...conversation.messages].reverse().find(m => m.role === 'YOU')?.text || '';
   const lastReply = [...conversation.messages].reverse().find(m => m.role === 'AVATAR' && m.text)?.text || '';
+  // Live chat-style subtitles over the bottom of the avatar (main.jsx puts #subtitle-slot in the frame).
+  const [subtitleSlot, setSubtitleSlot] = useState(null);
+  useEffect(() => { setSubtitleSlot(document.getElementById('subtitle-slot')); }, []);
+  const subtitles = avatarId && subtitleSlot && createPortal(
+    <SubtitleChat messages={conversation.messages} status={currentStatus} level={listening.level || 0}
+      female={avatarGender === 'female'}/>, subtitleSlot);
   const statusPanel = showStatus && avatarId && typeof document !== 'undefined' && createPortal(
     <StatusPanel status={currentStatus} level={listening.level || 0} lastHeard={lastHeard} lastReply={lastReply}
       error={listening.error || conversation.error || microphone.error} female={avatarGender === 'female'}/>, document.body);
   return <section className="conversation-panel" aria-label="Voice conversation">
-    {statusPanel}
+    {statusPanel}{subtitles}
     <div className="conversation-heading"><h2>VOICE CONVERSATION</h2><span>{online ? 'ONLINE AI' : 'LOCAL AI'}</span></div>
     <p role="status" aria-label="Conversation status">{status}</p>
     {handsFree && <div className="hands-free-meter" aria-hidden="true"><i style={{ width: `${Math.round(listening.level * 100)}%` }}/></div>}

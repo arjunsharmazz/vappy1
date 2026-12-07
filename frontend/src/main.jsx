@@ -16,6 +16,10 @@ import AvatarControls from './components/AvatarControls';
 import AvatarStatus from './components/AvatarStatus';
 import CameraPanel from './components/CameraPanel';
 import VolumeControl from './components/VolumeControl';
+import PhotoSwitcher from './components/PhotoSwitcher';
+import TopClock from './components/TopClock';
+import IntroSplash from './components/IntroSplash';
+import { usePinchVolume } from './hooks/usePinchVolume';
 import { setSmallSpeaker } from './volume';
 
 function Icon({ kind }) {
@@ -94,6 +98,9 @@ function App() {
   const cameraWaiting = cameraVisible ? null
     : !tracking ? { text: 'Camera is turned off', action: 'TURN CAMERA ON' }
     : { text: 'कैमरा चेहरा तैयार होते ही चालू होगा · Camera starts when the face is ready' };
+  usePinchVolume(gaze.latest, cameraVisible);  // thumb + index finger gap = avatar volume
+  // Voice "कैमरा बंद करो / दिखाओ": only the window hides; the camera keeps reading feelings.
+  const cameraCommand = action => { if (!cameraSlot) return false; showCameraPanel(action === 'show'); return true; };
   // Like people do, the avatar mirrors a feeling it sees: smiles back, laughs along, raises its
   // brows at surprise (at most every 5 s, never mid-sentence: the engine queues it).
   useEffect(() => {
@@ -147,6 +154,7 @@ function App() {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.ctrlKey || event.altKey) return;
       if (event.key === 'm' || event.key === 'M') setMenuOpen(open => !open);
       if (event.key === 'k' || event.key === 'K') setAvatarOnlyChoice(() => !avatarOnly);
+      if (event.key === 'c' || event.key === 'C') showCameraPanel(!cameraPanel);  // camera window on/off
       if ((event.key === 'r' || event.key === 'R') && avatarOnly) {
         const next = (rotation + 90) % 360;
         setRotateChoice(next);
@@ -155,7 +163,7 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [avatarOnly, rotation]);
+  }, [avatarOnly, rotation, cameraPanel]); // eslint-disable-line react-hooks/exhaustive-deps
   const [handsFreeState, setHandsFreeState] = useState('off');
   // Start-up conversation: once per portrait. Browsers only allow sound after a tap, unless
   // they run as a kiosk with autoplay allowed (Raspberry Pi) — then it starts by itself.
@@ -311,7 +319,16 @@ function App() {
           {`Ready · adding details ${Math.round(prepared.progress * 100)}%`}</div>}
         {needsTap && <button className="tap-to-start" onClick={() => { speech.unlock(); startConversation(); }}>
           <span>👆 शुरू करने के लिए टैप करें · Tap to start</span></button>}
+        <div id="subtitle-slot" className="subtitle-slot"/>
+        <TopClock/>
+        {avatarOnly && cameraSlot && (cameraPanel
+          ? <CameraPanel compact latest={gaze.latest} mirror={appConfig?.vision?.mirror ?? true} status={gaze.status}
+              onClose={() => showCameraPanel(false)} waiting={cameraWaiting} onEnable={() => { if (!tracking) toggleTracking(); }}/>
+          : <button className="cam-tab" aria-label="Show camera" onClick={() => showCameraPanel(true)}>📷 ▶</button>)}
+        <IntroSplash ready={!!avatar && animationState !== 'LOADING'}/>
         <VolumeControl/>
+        <PhotoSwitcher library={library} currentId={avatar?.avatar_id} onChange={changeImage}
+          onPick={item => item.avatar_id !== avatar?.avatar_id && openAvatar(item.avatar_id, item.name)}/>
       </DigitalFrame>
     </main>
     <input ref={input} type="file" accept="image/*,.jpg,.jpeg,.jfif,.jpe,.png,.webp" className="hidden" aria-label="Upload portrait photo" onChange={e => { upload(e.target.files[0]); e.target.value = ''; }}/>
@@ -374,7 +391,7 @@ function App() {
       <ConversationPanel key={avatar?.avatar_id || 'empty'} avatarId={avatar?.face_detected && faceReady ? avatar.avatar_id : null} speech={speech}
         control={conversationControl} onBusy={setConversationBusy} config={appConfig} personPresent={gaze.status.present} onMood={setMood}
         onHandsFree={setHandsFreeState} startSignal={startSignal}
-        camera={cameraVisible ? gaze.latest : null} social={social} avatarGender={voice} showStatus={!avatarOnly} onImageCommand={changeImage}
+        camera={cameraVisible ? gaze.latest : null} social={social} avatarGender={voice} showStatus={!avatarOnly} onImageCommand={changeImage} onCameraCommand={cameraCommand}
         onExpression={feeling => { social.current.replyEmotion = { name: feeling, at: performance.now() }; const type = EXPRESSIONS[feeling]; if (type) setAction({ type, id: Date.now() }); }}/>
       </section>
       <section className="drawer-section" aria-label="Speak typed text">

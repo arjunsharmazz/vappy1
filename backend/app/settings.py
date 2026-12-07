@@ -32,7 +32,7 @@ DEFAULTS = {
     "online_ai": {"provider": "gemini", "model": "", "fallback_models": "", "base_url": "", "thinking": "",
                   "temperature": 0.8, "first_word_seconds": 8, "max_tokens": 2048},
     "vision": {"enabled": True, "camera_index": 0, "width": 320, "height": 240, "fps": 15, "mirror": True,
-               "preview": True, "analysis": True, "analysis_fps": 4.0, "react_to_feelings": True},
+               "preview": True, "analysis": True, "analysis_fps": 4.0, "hand_fps": 6.0, "react_to_feelings": True},
     "conversation": {"hands_free": False, "canned_replies": True, "replies_file": "config/replies.json",
                      "end_silence_ms": 800, "allow_interrupt": False, "greet_on_arrival": True,
                      "listen_only_when_present": False, "start_on_load": True, "ask_name_on_start": True,

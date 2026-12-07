@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { pinch } from './usePinchVolume';
 
 // What the camera sees becomes input by itself: when a feeling lasts a moment (tension, a laugh,
 // tears…), a gesture appears (thumbs up, waving, hand on head…) or the person holds up fingers,
@@ -33,6 +34,7 @@ export function useFeelingReactions({ latest, enabled, idle, onNotice }) {
       const shown = a.fingers?.shown;
       if (!a.fingers) { if (!handsGoneAt) handsGoneAt = now; if (now - handsGoneAt > 1500) saidFingers = null; }
       else handsGoneAt = 0;
+      if (now - pinch.at < 2500) return;  // two-finger volume control, not fingers to count
       if (shown && shown !== saidFingers && now - busyAt >= FINGERS_AFTER_MS) {
         saidFingers = shown; lastAny = now;
         noticeRef.current(`fingers:${shown}`);

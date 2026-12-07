@@ -174,6 +174,7 @@ class VisionService:
         with self.lock:
             self.analyzer = analyzer
         period, seen, measured, last = 1.0 / max(0.5, rate), -1, 0.0, time.monotonic()
+        hand_rate = get_settings()["vision"]["hand_fps"]
         try:
             while not stop.is_set():
                 started = time.monotonic()
@@ -201,7 +202,9 @@ class VisionService:
                 with self.lock:
                     self.analysis_at = now
                 self._publish(analysis=result)
-                stop.wait(max(0.0, period - (time.monotonic() - started)))
+                # A hand in view (two-finger volume control) is read faster, for a short while only.
+                wait = 1.0 / max(rate, hand_rate) if analyzer.hand_points else period
+                stop.wait(max(0.0, wait - (time.monotonic() - started)))
         finally:
             with self.lock:
                 self.analyzer = None

@@ -117,9 +117,10 @@ fallback_models = ""
 # Khaali = provider ka apna address (kisi aur OpenAI-compatible service ke liye yahan URL)
 base_url = ""
 # Jawab se pehle kitna sochna hai (Gemini/OpenAI): "" | minimal | low | medium | high
-# "" = model khud tay kare (Gemini 3 hamesha thoda sochta hai; sabse tez, recommended).
+# none = bina soche turant jawab (sabse tez: pehla shabd ~1-2 s; naap kar dekha, recommended).
+# "" = model khud tay kare (Gemini 3.5 flash-lite isme ~6 s soch leta hai).
 # low/medium/high = zyada soch, par jawab der se (Gemini par kabhi 20 s+).
-thinking = ""
+thinking = "none"
 # 0.0 = hamesha ek jaisa, 1.0 = zyada natural/alag-alag
 temperature = 0.8
 # Itne seconds me pehla shabd na aaye to agla model (phir local)
@@ -145,6 +146,8 @@ preview = true
 analysis = true
 # Bhaav padhne ki speed (baar per second). 4 = achha + halka; 2 = bahut purana PC.
 analysis_fps = 2.0
+# Haath dikhe (do ungliyon se volume) to thodi der itni tez padho
+hand_fps = 6.0
 # true = koi bhaav kuch der dikhe (tension, udaasi, zor se hansi...) to avatar khud pooche/react kare
 react_to_feelings = true
 
@@ -152,7 +155,7 @@ react_to_feelings = true
 # true = page khulte hi mic sunna shuru (hands-free). Page par HANDS-FREE button se bhi on/off hota hai.
 hands_free = false
 # Aap chup hone ke kitne milliseconds baad recording band ho (kam = jaldi jawab, zyada = beech me rukne ki chhoot)
-end_silence_ms = 650
+end_silence_ms = 550
 # Avatar bolte waqt aap bolo to wo ruk jaye (interrupt). Laptop speaker par avatar apni hi awaaz
 # sun kar khud ko rok sakta hai, isliye default off. Headphones / echo-cancel speaker ke saath on karo.
 allow_interrupt = false
@@ -213,6 +216,7 @@ width = 480
 height = 360
 fps = 12
 analysis_fps = 1.0
+hand_fps = 3.0
 
 [pi.display]
 # Pi par frame chalte hi sirf avatar, poori screen par
