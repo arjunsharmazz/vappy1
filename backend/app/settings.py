@@ -72,7 +72,7 @@ def load_env_file(path: Path):
     """Minimal KEY=VALUE reader for secrets. Existing environment variables win."""
     if not path.is_file():
         return
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -80,7 +80,14 @@ def load_env_file(path: Path):
         if not sep or not key.strip():
             log.warning("Ignoring malformed line %d in %s", number, path.name)
             continue
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip().strip('"').strip("'")
+        if key.endswith("_API_KEY"):
+            # Copy-paste (Windows, WhatsApp, PDF) can add spaces or invisible characters inside a key.
+            value = "".join(c for c in value if c.isascii() and not c.isspace())
+            os.environ[key] = value   # the file wins for keys: an old exported key must not hide it
+        else:
+            os.environ.setdefault(key, value)
 
 
 def raspberry_pi_model() -> str:

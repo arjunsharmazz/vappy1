@@ -121,7 +121,8 @@ async def net_status():
         _net_cache["at"] = now
     recent = ai_health.kind != "unknown" and now - ai_health.at < 120
     return {**_net_cache["result"], "ai_configured": online.configured(),
-            "ai": ai_health.kind if recent else "unknown", "ai_ms": ai_health.latency_ms if recent else None}
+            "ai": ai_health.kind if recent else "unknown", "ai_ms": ai_health.latency_ms if recent else None,
+            "detail": ai_health.detail if recent else ""}
 
 def save_avatar(data: bytes, suffix: str):
     encoded, face_detected, details = process_image(data, suffix)
