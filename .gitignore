@@ -44,3 +44,6 @@ desktop.ini
 .claude/
 
 # avtars/ (ready-made avatars + avtars/prepared bundles) IS committed: the Pi needs it.
+
+# ---- ESP32 Wi-Fi password (copy esp32/room_control/secrets.example.h -> secrets.h) ----
+esp32/room_control/secrets.h

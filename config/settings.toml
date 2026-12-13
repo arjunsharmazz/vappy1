@@ -187,6 +187,21 @@ max_items = 3
 timeout_seconds = 4
 cache_minutes = 30
 
+[home]
+# Kamre ki light / pankha ESP32 (esp32/room_control) se: "light jala do", "pankha band karo",
+# "disco light on", "light jal rahi hai kya?". Ghar ke Wi-Fi par chalta hai, internet nahi chahiye.
+enabled = true
+# ESP32 ka pakka pata (ESP32 code me USE_STATIC_IP)
+url = "http://192.168.1.200"
+# ESP32 ke secrets.h me API_KEY rakha ho to wahi yahan
+api_key = ""
+timeout_seconds = 3
+# ESP32 me kis naam se: light1 = Relay 1, fan = Relay 3
+light = "light1"
+fan = "fan"
+# Disco kitne minute chale (ESP32 max 30)
+disco_minutes = 5
+
 [neural]
 # Photo ko neural (LivePortrait) face me badalna. PC par ~1.5 min me taiyaar; Raspberry Pi par
 # bahut dheema aur garam (isliye neeche [pi.neural] me band). avtars/ folder ki photos PC par

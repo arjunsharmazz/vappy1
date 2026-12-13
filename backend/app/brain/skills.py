@@ -11,6 +11,7 @@ import re
 import time
 import unicodedata
 
+from . import home
 from .canned_replies import replies
 from .memory import memory
 from .news import headlines
@@ -192,6 +193,9 @@ def handle(avatar_id, text):
     """Return {'intents': [...], 'reply': str} for a data/memory command, else None."""
     clean = _clean(text)
     lang = language_of(text, clean)
+    # Room control (ESP32): light / fan / disco. First, so "light band karo" never reaches the AI.
+    if room := home.handle(clean, lang):
+        return room
     data = memory.load(avatar_id)
     pending = memory.peek_pending(avatar_id)
 

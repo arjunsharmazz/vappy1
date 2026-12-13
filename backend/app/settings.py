@@ -42,6 +42,8 @@ DEFAULTS = {
     "news": {"enabled": True, "feed_url": "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
              "feed_url_hi": "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi",
              "max_items": 3, "timeout_seconds": 4, "cache_minutes": 30},
+    "home": {"enabled": True, "url": "http://192.168.1.200", "api_key": "", "timeout_seconds": 3,
+             "light": "light1", "fan": "fan", "disco_minutes": 5},
 }
 
 CHOICES = {
