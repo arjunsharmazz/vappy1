@@ -70,8 +70,8 @@ struct Device {
 
 // Relay: GPIO 23, 22, 21, 19.  Switch: GPIO 32, 33, 25, 26 (andar pull-up hai, boot par safe).
 Device devices[] = {
-  {"light1", "Light 1", 23, 32, false},  // Relay IN1, switch 1
-  {"light2", "Light 2", 22, 33, false},  // Relay IN2, switch 2
+  {"light1", "Light 1", 22, 32, false},  // Relay IN2 (light relay 1 se 2 par shift ki), switch 1
+  {"light2", "Light 2", 23, 33, false},  // Relay IN1 (abhi khaali), switch 2
   {"fan",    "Fan",     21, 25, false},  // Relay IN3, switch 3
   {"socket", "Socket",  19, 26, false},  // Relay IN4, switch 4 (na ho to 26 ki jagah -1)
 };
